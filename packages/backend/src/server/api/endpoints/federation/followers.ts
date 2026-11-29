@@ -1,6 +1,7 @@
 import define from '../../define.js';
 import { Followings } from '@/models/index.js';
 import { makePaginationQuery } from '../../common/make-pagination-query.js';
+import { generateFollowingRelationVisibilityQuery } from '../../common/generate-following-relation-visibility-query.js';
 
 export const meta = {
 	tags: ['federation'],
@@ -33,6 +34,10 @@ export const paramDef = {
 export default define(meta, paramDef, async (ps, me) => {
 	const query = makePaginationQuery(Followings.createQueryBuilder('following'), ps.sinceId, ps.untilId)
 		.andWhere(`following.followeeHost = :host`, { host: ps.host });
+	
+	if (!(me && (me.isAdmin || me.isModerator))) {
+		generateFollowingRelationVisibilityQuery(query, 'followers', me);
+	}
 
 	const followings = await query
 		.take(ps.limit)
