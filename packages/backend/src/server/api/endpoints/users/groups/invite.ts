@@ -1,7 +1,7 @@
 import define from '../../../define.js';
 import { ApiError } from '../../../error.js';
 import { getUser } from '../../../common/getters.js';
-import { Users, UserGroups, UserGroupJoinings, UserGroupInvitations } from '@/models/index.js';
+import { Users, UserGroups, UserGroupJoinings, UserGroupInvitations, Blockings } from '@/models/index.js';
 import { genId } from '@/misc/gen-id.js';
 import { UserGroupInvitation } from '@/models/entities/user-group-invitation.js';
 import { createNotification } from '@/services/create-notification.js';
@@ -36,6 +36,12 @@ export const meta = {
 			message: 'That user has already been invited to that group.',
 			code: 'ALREADY_INVITED',
 			id: 'ee0f58b4-b529-4d13-b761-b9a3e69f97e6',
+		},
+
+		youHaveBeenBlocked: {
+			message: 'You cannot send a message because you have been blocked by this user.',
+			code: 'YOU_HAVE_BEEN_BLOCKED',
+			id: 'c15a5199-7422-4968-941a-2a462c478f7d',
 		},
 	},
 } as const;
@@ -87,6 +93,16 @@ export default define(meta, paramDef, async (ps, me) => {
 
 	if (existInvitation) {
 		throw new ApiError(meta.errors.alreadyInvited);
+	}
+
+	// Check blocking
+	const block = await Blockings.findOne({
+		blockerId: user.id,
+		blockeeId: me.id,
+	});
+
+	if (block) {
+		throw new ApiError(meta.errors.youHaveBeenBlocked);
 	}
 
 	const invitation = await UserGroupInvitations.insert({
