@@ -30,7 +30,9 @@ export function generateVisibilityQuery(q: SelectQueryBuilder<any>, me?: { id: U
 					// 自分がフォロワーである
 					.where(`note.userId IN (${ followingQuery.getQuery() })`)
 					// または 自分の投稿へのリプライ
-					.orWhere('note.replyUserId = :userId3', { userId3: me.id });
+					.orWhere('note.replyUserId = :userId3', { userId3: me.id })
+					// または 自分へのメンション (specified の場合はメンションされていても visibleUserIds に含まれていなければ見れない)
+					.orWhere(`'{"${me.id}"}' <@ note.mentions`);
 				}));
 			}));
 		}));
